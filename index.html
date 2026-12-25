@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mingti Weishi — Exam Paper Quality Assurance for Chinese Graduate Admissions</title>
+<meta name="description" content="On-premise, offline software that checks Chinese university graduate-admission exam papers for numbering, option, score, page-count and sub-question defects, and marks every issue on the page.">
+<style>
+  :root{
+    --navy:#1F3A5F;
+    --navy-deep:#16293F;
+    --ink:#25303B;
+    --muted:#5C6875;
+    --line:#E2DED7;
+    --paper:#FAF8F4;
+    --card:#FFFFFF;
+    --accent:#9C6B2F;
+    --red:#B23A2E;
+    --maxw:1080px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","Noto Sans SC","Microsoft YaHei",Arial,sans-serif;
+    font-size:16.5px;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:Georgia,"Times New Roman","Noto Serif SC","Songti SC",serif;font-weight:600;color:var(--navy);letter-spacing:.2px;margin:0}
+  a{color:var(--navy)}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+  .eyebrow{font-size:12.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700}
+
+  /* ---------- header ---------- */
+  header{position:sticky;top:0;z-index:20;background:rgba(250,248,244,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+  .nav{display:flex;align-items:center;gap:28px;height:64px}
+  .brand{display:flex;align-items:center;gap:10px;font-family:Georgia,serif;font-weight:700;color:var(--navy);font-size:17px;text-decoration:none;white-space:nowrap}
+  .mark{width:26px;height:26px;border:2px solid var(--navy);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--navy)}
+  .nav-links{display:flex;gap:22px;margin-left:auto;font-size:14.5px}
+  .nav-links a{color:var(--muted);text-decoration:none}
+  .nav-links a:hover{color:var(--navy)}
+  .lang{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;color:var(--navy);font-family:inherit}
+  .lang:hover{border-color:var(--navy)}
+  @media (max-width:820px){ .nav-links{display:none} }
+
+  /* ---------- hero ---------- */
+  .hero{padding:76px 0 56px;background:
+    radial-gradient(900px 420px at 78% -10%, rgba(31,58,95,.10), transparent 60%),
+    linear-gradient(180deg,#FBF9F6 0%, #FAF8F4 100%);
+    border-bottom:1px solid var(--line)}
+  .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center}
+  @media (max-width:900px){ .hero-grid{grid-template-columns:1fr;gap:36px} .hero{padding:52px 0 40px} }
+  .hero h1{font-size:clamp(30px,4.2vw,46px);line-height:1.25;margin:16px 0 18px}
+  .hero p.lead{font-size:18px;color:var(--muted);margin:0 0 26px;max-width:34em}
+  .btns{display:flex;gap:14px;flex-wrap:wrap}
+  .btn{display:inline-block;padding:12px 22px;border-radius:4px;text-decoration:none;font-size:15px;font-weight:600}
+  .btn-primary{background:var(--navy);color:#fff}
+  .btn-primary:hover{background:var(--navy-deep)}
+  .btn-ghost{border:1px solid #C9C3B8;color:var(--navy);background:transparent}
+  .btn-ghost:hover{border-color:var(--navy)}
+  .zh-name{font-size:14px;color:var(--muted);margin-top:18px}
+  .zh-name b{color:var(--navy);font-weight:600}
+
+  /* paper mock */
+  .mock{background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 18px 40px -24px rgba(31,58,95,.45);padding:22px 20px;position:relative}
+  .mock-tag{position:absolute;top:-11px;left:18px;background:var(--navy);color:#fff;font-size:11px;letter-spacing:.12em;padding:3px 9px;border-radius:3px}
+  .mock-line{height:9px;border-radius:2px;background:#E9E5DE;margin:9px 0}
+  .mock-line.w60{width:60%} .mock-line.w80{width:80%} .mock-line.w72{width:72%} .mock-line.w45{width:45%}
+  .mock-flag{position:relative;border:1.5px solid var(--red);border-radius:3px;padding:6px 8px;margin:12px 0}
+  .mock-flag .mock-line{background:#F0DCD8;margin:6px 0}
+  .mock-flag span{position:absolute;top:-10px;right:6px;background:var(--red);color:#fff;font-size:10px;padding:1px 6px;border-radius:2px;letter-spacing:.06em}
+  .mock-foot{margin-top:14px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+
+  /* ---------- stats ---------- */
+  .stats{border-bottom:1px solid var(--line);background:#fff}
+  .stats ul{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);margin:0;padding:22px 0;gap:16px}
+  .stats li{text-align:center;font-size:13.5px;color:var(--muted);border-right:1px solid var(--line)}
+  .stats li:last-child{border-right:0}
+  .stats b{display:block;font-family:Georgia,serif;font-size:22px;color:var(--navy);margin-bottom:2px}
+  @media (max-width:760px){ .stats ul{grid-template-columns:repeat(2,1fr)} .stats li:nth-child(2){border-right:0} }
+
+  /* ---------- sections ---------- */
+  section{padding:64px 0}
+  section + section{border-top:1px solid var(--line)}
+  h2{font-size:clamp(24px,3vw,32px);margin:10px 0 12px}
+  .sub{color:var(--muted);max-width:46em;margin:0 0 34px}
+
+  .problem-list{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 32px;list-style:none;padding:0;margin:0}
+  .problem-list li{padding-left:26px;position:relative;color:var(--ink)}
+  .problem-list li:before{content:"";position:absolute;left:0;top:9px;width:10px;height:10px;border:1.6px solid var(--red);border-radius:2px}
+  @media (max-width:700px){ .problem-list{grid-template-columns:1fr} }
+
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:s}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px}
+  .step h3{font-size:16px;margin:0 0 8px}
+  .step p{margin:0;font-size:14.5px;color:var(--muted)}
+  .step:before{counter-increment:s;content:counter(s);display:inline-block;font-family:Georgia,serif;color:var(--accent);font-size:13px;letter-spacing:.1em;margin-bottom:8px}
+  @media (max-width:900px){ .steps{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:560px){ .steps{grid-template-columns:1fr} }
+
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);font-size:15px}
+  th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#F3F0EA;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  td:first-child{font-family:Georgia,serif;color:var(--navy);white-space:nowrap;width:86px}
+  tr:last-child td{border-bottom:0}
+  .table-note{font-size:13px;color:var(--muted);margin-top:12px}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+  @media (max-width:820px){ .grid-2{grid-template-columns:1fr;gap:28px} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:24px}
+  .card h3{font-size:17px;margin:0 0 10px}
+  .card ul{margin:0;padding-left:18px;color:var(--muted);font-size:15px}
+  .card li{margin:6px 0}
+
+  .deploy{background:var(--navy);color:#E8EDF3}
+  .deploy h2{color:#fff}
+  .deploy .eyebrow{color:#C7B08A}
+  .deploy .sub{color:#B9C6D6}
+  .deploy .grid-2{gap:44px}
+  .deploy .card{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16)}
+  .deploy .card h3{color:#fff}
+  .deploy .card ul{color:#C6D2E0}
+  .deploy .btn-ghost{border-color:#7C93AE;color:#fff}
+
+  .contact{text-align:center;padding:72px 0}
+  .contact h2{margin-bottom:10px}
+  .contact p{color:var(--muted);margin:0 auto 22px;max-width:32em}
+  .mail{font-family:Georgia,serif;font-size:20px;color:var(--navy);text-decoration:none;border-bottom:1px solid #C9C3B8;padding-bottom:2px}
+  .mail:hover{border-color:var(--navy)}
+
+  footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:13px;color:var(--muted)}
+  .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  [data-zh]{display:none}
+  body.zh [data-en]{display:none}
+  body.zh [data-zh]{display:revert}
+  body.zh .mock-tag[data-zh]{display:block}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><span class="mark">命</span><span data-en>Mingti Weishi</span><span data-zh>命题卫士</span></a>
+    <nav class="nav-links">
+      <a href="#problem" data-en>Problem</a><a href="#problem" data-zh>问题</a>
+      <a href="#pipeline" data-en>How it works</a><a href="#pipeline" data-zh>工作方式</a>
+      <a href="#checks" data-en>What it checks</a><a href="#checks" data-zh>检查项</a>
+      <a href="#deploy" data-en>Deployment</a><a href="#deploy" data-zh>部署</a>
+      <a href="#contact" data-en>Contact</a><a href="#contact" data-zh>联系</a>
+    </nav>
+    <button class="lang" id="langBtn" type="button">中文</button>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow" data-en>On-premise paper QA · China</div>
+        <div class="eyebrow" data-zh>本地部署 · 试卷质检 · 中国</div>
+        <h1 data-en>Catch the defect before the printer does.</h1>
+        <h1 data-zh>在送印之前，把卷子上的错抓出来。</h1>
+        <p class="lead" data-en>Mingti Weishi reads a Chinese graduate-admission exam paper the way a careful reviewer does — question numbering, option groups, score arithmetic, declared page count, sub-question order — and marks every problem directly on the page. It runs on a campus PC, fully offline.</p>
+        <p class="lead" data-zh>命题卫士按老审校的方式读一份研究生招生自命题试卷：题号是否连续、选项是否成套、分值是否加得平、页数声明与正文是否对得上、小问有没有跳号，并把每个问题直接圈在卷面上。全程在校园内的一台电脑上离线运行。</p>
+        <div class="btns">
+          <a class="btn btn-primary" href="mailto:173840397@qq.com?subject=Mingti%20Weishi%20—%20demo%20request" data-en>Request a demo</a>
+          <a class="btn btn-primary" href="mailto:173840397@qq.com?subject=Mingti%20Weishi%20—%20demo%20request" data-zh>约一次演示</a>
+          <a class="btn btn-ghost" href="#checks" data-en>What it checks</a>
+          <a class="btn btn-ghost" href="#checks" data-zh>看检查项</a>
+        </div>
+        <div class="zh-name" data-en><b>命题卫士 V2</b> · Mingti Weishi V2 · designed for 研究生院 / 招生办 self-set papers</div>
+        <div class="zh-name" data-zh><b>命题卫士 V2</b> · 面向研究生院、招生办的自命题审校</div>
+      </div>
+
+      <div class="mock" aria-hidden="true">
+        <div class="mock-tag" data-en>ANNOTATED OUTPUT</div>
+        <div class="mock-tag" data-zh>批注结果</div>
+        <div style="height:6px"></div>
+        <div class="mock-line w45"></div>
+        <div class="mock-line w80"></div>
+        <div class="mock-line w72"></div>
+        <div class="mock-flag"><span data-en>R09 gap</span><span data-zh>R09 跳号</span>
+          <div class="mock-line w60"></div><div class="mock-line w72"></div>
+        </div>
+        <div class="mock-line w80"></div>
+        <div class="mock-flag"><span data-en>R04B total</span><span data-zh>R04B 总分</span>
+          <div class="mock-line w45"></div>
+        </div>
+        <div class="mock-line w72"></div>
+        <div class="mock-line w60"></div>
+        <div class="mock-foot"><span data-en>page 3 / 6</span><span data-zh>第 3 页 / 共 6 页</span><span data-en>2 issues</span><span data-zh>2 个问题</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div class="wrap">
+      <ul>
+        <li><b>9</b><span data-en>rule families</span><span data-zh>组规则</span></li>
+        <li><b>~500</b><span data-en>automated tests</span><span data-zh>条自动化测试</span></li>
+        <li><b>0</b><span data-en>network calls</span><span data-zh>次联网请求</span></li>
+        <li><b>PDF → CSV</b><span data-en>annotated output</span><span data-zh>批注结果导出</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <section id="problem">
+    <div class="wrap">
+      <div class="eyebrow" data-en>The problem</div>
+      <div class="eyebrow" data-zh>问题所在</div>
+      <h2 data-en>A paper is assembled by hand. The errors that reach the printer are always the boring ones.</h2>
+      <h2 data-zh>卷子是人手工拼出来的，最后印出去的错误，几乎都是最不该出的那种。</h2>
+      <p class="sub" data-en>Proofreading a 6-page paper takes an experienced reviewer most of an hour, and attention is exactly what runs out at page five.</p>
+      <p class="sub" data-zh>一份 6 页的卷子，老审校要花将近一小时；而人最容易在第五页之后开始走神。</p>
+      <ul class="problem-list">
+        <li data-en>Question numbers that skip — 5, 6, 8</li>
+        <li data-zh>题号跳号——第 5、6 题之后直接第 8 题</li>
+        <li data-en>Sub-questions missing from a group — （1）（2）（4）</li>
+        <li data-zh>小问漏印——（1）（2）（4），缺第（3）问</li>
+        <li data-en>Option groups with a missing or duplicated choice</li>
+        <li data-zh>选项不成套：少一个、或多个重复</li>
+        <li data-en>Section scores that do not add up to the stated total</li>
+        <li data-zh>大题分值加不平，与卷面总分对不上</li>
+        <li data-en>Declared page count that disagrees with the actual file</li>
+        <li data-zh>页数声明与实际页数不一致</li>
+        <li data-en>Numbering style drifting inside one group</li>
+        <li data-zh>同一组内编号格式不统一</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="pipeline">
+    <div class="wrap">
+      <div class="eyebrow" data-en>How it works</div>
+      <div class="eyebrow" data-zh>工作方式</div>
+      <h2 data-en>Four steps, no manual tagging.</h2>
+      <h2 data-zh>四步走，不需要人工标注。</h2>
+      <p class="sub" data-en>Upload the paper as PDF. Everything after that is automatic; you only review the flagged items.</p>
+      <p class="sub" data-zh>把 PDF 卷子传进去，后面全自动；你只需要看被标出来的地方。</p>
+      <div class="steps">
+        <div class="step">
+          <h3 data-en>Read the PDF</h3><h3 data-zh>读入 PDF</h3>
+          <p data-en>Text comes out with per-line coordinates. Scanned papers go through OCR instead, so image-only files still work.</p>
+          <p data-zh>抽出文字和每一行的坐标；纯扫描件自动走 OCR，图片版卷子同样能处理。</p>
+        </div>
+        <div class="step">
+          <h3 data-en>Rebuild the structure</h3><h3 data-zh>还原结构</h3>
+          <p data-en>Sections, questions, sub-questions, option groups and score points are reconstructed from the layout, then normalised.</p>
+          <p data-zh>从版面里还原大题、小题、小问、选项组和分值位置，再做归一化。</p>
+        </div>
+        <div class="step">
+          <h3 data-en>Run the rule set</h3><h3 data-zh>跑规则</h3>
+          <p data-en>R01–R09 run in sequence. Each hit carries a page, a coordinate and a severity.</p>
+          <p data-zh>依次跑 R01–R09，每条命中都带页码、坐标和严重程度。</p>
+        </div>
+        <div class="step">
+          <h3 data-en>Show it on the page</h3><h3 data-zh>标在卷面上</h3>
+          <p data-en>Red boxes land exactly on the offending text; a summary page and a CSV issue list come with the output.</p>
+          <p data-zh>红框精确落在出问题的文字上，同时输出汇总页和 CSV 问题清单。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="checks">
+    <div class="wrap">
+      <div class="eyebrow" data-en>What it checks</div>
+      <div class="eyebrow" data-zh>检查什么</div>
+      <h2 data-en>Nine rule families, each written from a real defect.</h2>
+      <h2 data-zh>九组规则，每一条都来自真实出过的错。</h2>
+      <p class="sub" data-en>The rule set was built from papers that had already gone wrong, not from a generic checklist.</p>
+      <p class="sub" data-zh>规则不是拍脑袋列的清单，而是从已经出过事的卷子里一条条攒出来的。</p>
+      <table>
+        <thead>
+          <tr>
+            <th data-en>Rule</th><th data-zh>规则</th>
+            <th data-en>What it catches</th><th data-zh>抓什么</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>R01</td>
+            <td data-en>Numbering gaps inside a section</td><td data-zh>大题内题号跳号</td></tr>
+          <tr><td>R02</td>
+            <td data-en>Duplicated section or question numbers</td><td data-zh>大题编号、题号重复</td></tr>
+          <tr><td>R03</td>
+            <td data-en>Broken option groups: missing choices, duplicated option text, mismatched shared-option numbering</td>
+            <td data-zh>选项不成套：缺项、选项正文重复、共用备选项编号异常</td></tr>
+          <tr><td>R04A</td>
+            <td data-en>Score arithmetic inside a section: per-question marks vs the section header, elective-question scoring, fill-in-the-blank marks</td>
+            <td data-zh>大题内分值：题旁分值与赋分说明不符、选做题计分、填空分值</td></tr>
+          <tr><td>R04B</td>
+            <td data-en>Section subtotals that do not add up to the stated paper total</td>
+            <td data-zh>各大题小计相加与卷面总分不符</td></tr>
+          <tr><td>R06</td>
+            <td data-en>Exam year inconsistency between header and body</td>
+            <td data-zh>卷头年份与正文年份不一致</td></tr>
+          <tr><td>R07</td>
+            <td data-en>Declared page count vs the actual page count</td>
+            <td data-zh>声明页数与实际页数不符</td></tr>
+          <tr><td>R08</td>
+            <td data-en>Numbering-format drift inside a group; a sub-question printed without its number</td>
+            <td data-zh>同组编号格式不统一；小题漏印题号</td></tr>
+          <tr><td>R09</td>
+            <td data-en>Sub-question gaps — （1）（2）（4） with （3） missing</td>
+            <td data-zh>小问跳号——（1）（2）（4）缺（3）</td></tr>
+        </tbody>
+      </table>
+      <p class="table-note" data-en>Findings are colour-coded by severity. A rule that cannot see enough of a section says so instead of guessing — the tool reports "cannot verify" rather than inventing an issue.</p>
+      <p class="table-note" data-zh>问题按严重程度分色。看不清的部分，工具会说“无法核实”，而不是硬编一条问题出来。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap grid-2">
+      <div class="card">
+        <h3 data-en>What you get back</h3><h3 data-zh>你会拿到什么</h3>
+        <ul>
+          <li data-en>An annotated PDF: red boxes on each issue, a summary page at the front</li>
+          <li data-zh>带批注的 PDF：每处问题红框标出，卷首附汇总页</li>
+          <li data-en>A CSV list you can hand to the setting group or drop into a spreadsheet</li>
+          <li data-zh>一份 CSV 问题清单，可直接给命题组或导入表格</li>
+          <li data-en>Page previews in the browser, so reviewers work on screen, not on paper</li>
+          <li data-zh>页内预览：审校在屏幕上点着看，不用打印出来</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 data-en>Who it is for</h3><h3 data-zh>给谁用</h3>
+        <ul>
+          <li data-en>Graduate admissions offices checking self-set papers before printing</li>
+          <li data-zh>研究生院、招生办：自命题试卷送印前的最后一道检查</li>
+          <li data-en>Academic affairs offices running a paper review workflow across departments</li>
+          <li data-zh>教务处：跨院系的试卷审核流程</li>
+          <li data-en>Setting groups that want a second pair of eyes before signing off</li>
+          <li data-zh>命题组：签字前想要一双不会走神的眼睛</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="deploy" class="deploy">
+    <div class="wrap">
+      <div class="eyebrow" data-en>Deployment</div>
+      <div class="eyebrow" data-zh>部署</div>
+      <h2 data-en>Your papers never leave the building.</h2>
+      <h2 data-zh>卷子不出校门。</h2>
+      <p class="sub" data-en>Exam papers are among the most sensitive documents a university holds. Mingti Weishi was built around that constraint rather than retro-fitted to it.</p>
+      <p class="sub" data-zh>试卷是学校里最敏感的材料之一。这个工具是按这个前提设计的，不是事后补的。</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3 data-en>Offline by design</h3><h3 data-zh>天生的离线</h3>
+          <ul>
+            <li data-en>Runs on a normal Windows 10 / 11 PC or an internal server</li>
+            <li data-zh>跑在普通 Windows 10 / 11 电脑或校内服务器上</li>
+            <li data-en>No cloud service, no external API, no telemetry</li>
+            <li data-zh>不连云、不调外部接口、不上报任何数据</li>
+            <li data-en>No language model: every finding is traceable to a written rule</li>
+            <li data-zh>不用大模型：每一条结论都能追到一条写死的规则</li>
+            <li data-en>Opens in a browser on the same machine; nothing is uploaded</li>
+            <li data-zh>本机浏览器操作，文件不上传</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 data-en>Built to be audited</h3><h3 data-zh>经得起追问</h3>
+          <ul>
+            <li data-en>Rule ids on every finding, so a reviewer can argue with the rule, not the tool</li>
+            <li data-zh>每条问题都带规则编号，审校可以质疑规则，而不是只能信工具</li>
+            <li data-en>Deterministic output: the same paper always produces the same result</li>
+            <li data-zh>结果可复现：同一份卷子跑多少次都一样</li>
+            <li data-en>Local SQLite history of runs, kept on the same machine</li>
+            <li data-zh>运行记录存在本机 SQLite，留在同一台机器上</li>
+            <li data-en>Installed and supported by the developer directly</li>
+            <li data-zh>由开发者本人直接安装和支持</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact" id="contact">
+    <div class="wrap">
+      <div class="eyebrow" data-en>Contact</div>
+      <div class="eyebrow" data-zh>联系</div>
+      <h2 data-en>Send one paper. See what comes back.</h2>
+      <h2 data-zh>发一份卷子过来，看看能查出什么。</h2>
+      <p data-en>Evaluation copies, on-site installation and licensing are handled directly by the developer. Write in English or Chinese.</p>
+      <p data-zh>试用、上门安装、授权合作都直接与我本人联系。中英文都可以。</p>
+      <a class="mail" href="mailto:173840397@qq.com">173840397@qq.com</a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div data-en>© 2026 HuaiZhou Zheng · Independent software developer · Xi'an, China</div>
+    <div data-zh>© 2026 郑淮州 · 个人独立开发 · 中国西安</div>
+    <div data-en>Mingti Weishi V2 · 命题卫士</div>
+    <div data-zh>Mingti Weishi V2 · 命题卫士</div>
+  </div>
+</footer>
+
+<script>
+  var btn = document.getElementById('langBtn');
+  var body = document.body;
+  btn.addEventListener('click', function () {
+    var zh = body.classList.toggle('zh');
+    btn.textContent = zh ? 'EN' : '中文';
+    document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  });
+</script>
+</body>
+</html>
